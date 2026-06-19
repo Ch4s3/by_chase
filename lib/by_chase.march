@@ -1,0 +1,111 @@
+mod ByChase do
+
+  pfn site_head() : IOList do
+    IOList.from_string(
+      "<meta charset=\"utf-8\">"
+      ++ "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
+      ++ "<link rel=\"stylesheet\" href=\"/css/site.css\">"
+      ++ "<link rel=\"stylesheet\" href=\"/css/prism.css\">"
+    )
+  end
+
+  pfn site_nav() : IOList do
+    IOList.from_string(
+      "<nav class=\"site-nav\">"
+      ++ "<a class=\"site-title\" href=\"/\">by Chase</a>"
+      ++ "<ul>"
+      ++ "<li><a href=\"/about.html\">About</a></li>"
+      ++ "<li><a href=\"/feed.xml\">RSS</a></li>"
+      ++ "</ul>"
+      ++ "</nav>"
+    )
+  end
+
+  pfn site_footer() : IOList do
+    IOList.from_string(
+      "<footer class=\"site-footer\">"
+      ++ "<a href=\"https://github.com/Ch4s3\">GitHub</a>"
+      ++ " · "
+      ++ "<a href=\"https://twitter.com/ChaseGilliam\">Twitter</a>"
+      ++ "</footer>"
+      ++ "<script src=\"/js/prism.js\"></script>"
+    )
+  end
+
+  pfn wrap_page(content : IOList) : IOList do
+    site_nav()
+    |> IOList.append(IOList.from_string("<main class=\"site-main\">"))
+    |> IOList.append(content)
+    |> IOList.append(IOList.from_string("</main>"))
+    |> IOList.append(site_footer())
+  end
+
+  pfn default_layout() do
+    Build.LayoutFn(fn page -> fn content ->
+      let title = Page.meta_title(page)
+      Html.layout(title, site_head(), wrap_page(content))
+    )
+  end
+
+  pfn post_layout() do
+    Build.LayoutFn(fn page -> fn content ->
+      let title     = Page.meta_title(page)
+      let doc_title = Page.meta_title(page)
+      let date      = Page.meta_date(page)
+      let date_html =
+        if String.is_empty(date) do ""
+        else "<time class=\"post-date\">" ++ Html.escape(date) ++ "</time>"
+        end
+      let header =
+        IOList.from_string(
+          "<header class=\"post-header\">"
+          ++ "<h1 class=\"post-title\">" ++ Html.escape(title) ++ "</h1>"
+          ++ date_html
+          ++ "</header>"
+        )
+      let article =
+        header
+        |> IOList.append(IOList.from_string("<article class=\"post-body\" data-pagefind-body>"))
+        |> IOList.append(content)
+        |> IOList.append(IOList.from_string("</article>"))
+      Html.layout(doc_title, site_head(), wrap_page(article))
+    )
+  end
+
+  pfn selector() do
+    Build.Selector(fn name ->
+      match name do
+      "post" -> post_layout()
+      _      -> default_layout()
+      end
+    )
+  end
+
+  fn main() do
+    let d       = Config.default()
+    let content = Config.site_content_dir(d)
+    let output  = Config.site_output_dir(d)
+    let static  = Config.site_static_dir(d)
+    let title   = Config.site_title(d)
+    let base    = Config.site_base_url(d)
+    match SiteConfig.load(SiteConfig.default_path(), content, output, static, title, base) do
+    Err(msg) ->
+      println("error loading config: " ++ msg)
+    Ok(cfg) ->
+      -- Config.site_output_dir borrows cfg, so extract the path for the hook
+      -- closure before cfg is consumed by run_with_selector_and_hooks.
+      let out_dir = "" ++ Config.site_output_dir(cfg)
+      let hooks = {
+        before: Nil,
+        after:  Cons(Hook.shell("npx pagefind --site " ++ out_dir), Nil)
+      }
+      match Build.run_with_selector_and_hooks(cfg, selector(), hooks) do
+      Err(msg) ->
+        println("error: " ++ msg)
+      Ok(_) ->
+        println("done.")
+      end
+    end
+  end
+
+end

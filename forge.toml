@@ -1,0 +1,11 @@
+[package]
+name = "by_chase"
+version = "0.1.0"
+type = "tool"
+description = ""
+author = ""
+license = ""
+
+[deps]
+
+sigil = { path = "/Users/80197052/code/sigil/.claude/worktrees/competent-roentgen-9b6f3c" }

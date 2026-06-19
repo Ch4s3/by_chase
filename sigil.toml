@@ -1,0 +1,8 @@
+[site]
+title    = "by Chase"
+base_url = "https://by-cha.se"
+
+[build]
+content_dir = "content"
+output_dir  = "out"
+static_dir  = "static"
