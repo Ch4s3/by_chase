@@ -81,30 +81,41 @@ mod ByChase do
     )
   end
 
-  fn main() do
+  pfn load_cfg() : Result(Config.Site, String) do
     let d       = Config.default()
     let content = Config.site_content_dir(d)
     let output  = Config.site_output_dir(d)
     let static  = Config.site_static_dir(d)
     let title   = Config.site_title(d)
     let base    = Config.site_base_url(d)
-    match SiteConfig.load(SiteConfig.default_path(), content, output, static, title, base) do
-    Err(msg) ->
-      println("error loading config: " ++ msg)
-    Ok(cfg) ->
-      -- Config.site_output_dir borrows cfg, so extract the path for the hook
-      -- closure before cfg is consumed by run_with_selector_and_hooks.
-      let out_dir = "" ++ Config.site_output_dir(cfg)
-      let hooks = {
-        before: Nil,
-        after:  Cons(Hook.shell("npx pagefind --site " ++ out_dir), Nil)
-      }
-      match Build.run_with_selector_and_hooks(cfg, selector(), hooks) do
-      Err(msg) ->
-        println("error: " ++ msg)
-      Ok(_) ->
-        println("done.")
+    SiteConfig.load(SiteConfig.default_path(), content, output, static, title, base)
+  end
+
+  fn main() do
+    let args = List.drop(System.argv(), 1)
+    match args do
+    Cons("serve", _) -> do
+      match load_cfg() do
+      Err(msg) -> println("error loading config: " ++ msg)
+      Ok(cfg)  -> Serve.run_with_selector(cfg, selector(), "lib", 4000)
       end
+    end
+    _ -> do
+      match load_cfg() do
+      Err(msg) ->
+        println("error loading config: " ++ msg)
+      Ok(cfg) ->
+        let out_dir = "" ++ Config.site_output_dir(cfg)
+        let hooks = {
+          before: Nil,
+          after:  Cons(Hook.shell("npx pagefind --site " ++ out_dir), Nil)
+        }
+        match Build.run_with_selector_and_hooks(cfg, selector(), hooks) do
+        Err(msg) -> println("error: " ++ msg)
+        Ok(_)    -> println("done.")
+        end
+      end
+    end
     end
   end
 
