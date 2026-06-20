@@ -353,8 +353,90 @@ mod ByChase do
     Err(msg) -> println("error loading config: " ++ msg)
     Ok(cfg)  -> do
       let _ = start_css_watch()
-      Serve.run_with_selector(cfg, selector(), "lib", port)
+      Serve.run_with_selector_and_index(cfg, selector(), "lib", homepage_index_fn(), port)
     end
+    end
+  end
+
+  -- ── Deploy hooks ───────────────────────────────────────────────────────────
+
+  -- ── Deploy hooks ───────────────────────────────────────────────────────────
+
+  -- Validate required env vars before starting the build.
+  pfn check_deploy_env(deploy : String) : Result(Unit, String) do
+    match deploy do
+    "aws" ->
+      match System.env("S3_BUCKET") do
+      None    -> Err("S3_BUCKET env var not set (required for aws deploy)")
+      Some(_) -> Ok(())
+      end
+    "cloudflare" ->
+      match System.env("CF_PAGES_PROJECT") do
+      None    -> Err("CF_PAGES_PROJECT env var not set (required for cloudflare deploy)")
+      Some(_) -> Ok(())
+      end
+    _ -> Ok(())
+    end
+  end
+
+  -- AWS: aws s3 sync, then optionally invalidate CloudFront.
+  -- Env: S3_BUCKET (required), CF_DIST_ID (optional).
+  pfn aws_hooks(out_dir : String) do
+    match System.env("S3_BUCKET") do
+    None         -> Nil
+    Some(bucket) ->
+      let sync = Hook.shell("aws s3 sync " ++ out_dir ++ "/ s3://" ++ bucket ++ " --delete")
+      match System.env("CF_DIST_ID") do
+      None      -> Cons(sync, Nil)
+      Some(did) ->
+        let inv = Hook.shell(
+          "aws cloudfront create-invalidation --distribution-id " ++ did ++ " --paths '/*'")
+        Cons(sync, Cons(inv, Nil))
+      end
+    end
+  end
+
+  -- Cloudflare Pages: wrangler pages deploy.
+  -- Env: CF_PAGES_PROJECT (required).
+  pfn cf_hooks(out_dir : String) do
+    match System.env("CF_PAGES_PROJECT") do
+    None       -> Nil
+    Some(proj) ->
+      Cons(Hook.shell(
+        "npx wrangler pages deploy " ++ out_dir ++ "/ --project-name " ++ proj), Nil)
+    end
+  end
+
+  pfn deploy_after_hooks(target : String, out_dir : String) do
+    match target do
+    "aws"        -> aws_hooks(out_dir)
+    "cloudflare" -> cf_hooks(out_dir)
+    _            -> Nil
+    end
+  end
+
+  pfn do_build(deploy : String) : Unit do
+    match check_deploy_env(deploy) do
+    Err(msg) -> println("error: " ++ msg)
+    Ok(_)    ->
+      match load_cfg() do
+      Err(msg) -> println("error loading config: " ++ msg)
+      Ok(cfg)  ->
+        match build_css() do
+        Err(msg) -> println("error: " ++ msg)
+        Ok(_)    -> do
+          let out_dir  = "" ++ Config.site_output_dir(cfg)
+          let out_pf   = "" ++ out_dir
+          let pagefind = Hook.shell("npx pagefind --site " ++ out_pf)
+          let extra    = deploy_after_hooks(deploy, out_dir)
+          let hooks    = {before: Nil, after: Cons(pagefind, extra)}
+          match Build.run_with_selector_hooks_and_index(cfg, selector(), hooks, homepage_index_fn()) do
+          Err(msg) -> println("error: " ++ msg)
+          Ok(_)    -> println("done.")
+          end
+        end
+        end
+      end
     end
   end
 
@@ -366,26 +448,11 @@ mod ByChase do
       serve(port)
     end
     Cons("serve", _) -> serve(4000)
-    _ -> do
-      match load_cfg() do
-      Err(msg) ->
-        println("error loading config: " ++ msg)
-      Ok(cfg) ->
-        match build_css() do
-        Err(msg) -> println("error: " ++ msg)
-        Ok(_) ->
-          let out_dir = "" ++ Config.site_output_dir(cfg)
-          let hooks = {
-            before: Nil,
-            after:  Cons(Hook.shell("npx pagefind --site " ++ out_dir), Nil)
-          }
-          match Build.run_with_selector_hooks_and_index(cfg, selector(), hooks, homepage_index_fn()) do
-          Err(msg) -> println("error: " ++ msg)
-          Ok(_)    -> println("done.")
-          end
-        end
-      end
-    end
+    Cons("deploy", Cons("aws", _))        -> do_build("aws")
+    Cons("deploy", Cons("cloudflare", _)) -> do_build("cloudflare")
+    Cons("deploy", _) ->
+      println("usage: by_chase deploy [aws|cloudflare]\n\nenv vars:\n  aws:        S3_BUCKET (required), CF_DIST_ID (optional, CloudFront)\n  cloudflare: CF_PAGES_PROJECT (required)")
+    _ -> do_build("")
     end
   end
 
