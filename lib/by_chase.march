@@ -1,85 +1,319 @@
 mod ByChase do
 
-  pfn site_head() : IOList do
+  -- ── Shared head ────────────────────────────────────────────────────────────
+
+  pfn site_head(title : String, extra : String) : IOList do
     IOList.from_string(
       "<meta charset=\"utf-8\">"
       ++ "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
+      ++ "<title>" ++ Html.escape(title) ++ "</title>"
+      ++ "<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">"
+      ++ "<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>"
+      ++ "<link href=\"https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;1,400&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap\" rel=\"stylesheet\">"
       ++ "<link rel=\"stylesheet\" href=\"/css/site.css\">"
-      ++ "<link rel=\"stylesheet\" href=\"/css/prism.css\">"
+      ++ extra
     )
   end
 
-  pfn site_nav() : IOList do
+  -- ── Nav ────────────────────────────────────────────────────────────────────
+
+  pfn site_nav(active : String) : IOList do
+    let w_cls = if active == "writing"  do " nav-active" else "" end
+    let p_cls = if active == "projects" do " nav-active" else "" end
+    let a_cls = if active == "about"    do " nav-active" else "" end
     IOList.from_string(
-      "<nav class=\"site-nav\">"
-      ++ "<a class=\"site-title\" href=\"/\">by Chase</a>"
-      ++ "<ul>"
-      ++ "<li><a href=\"/about.html\">About</a></li>"
-      ++ "<li><a href=\"/feed.xml\">RSS</a></li>"
-      ++ "</ul>"
-      ++ "</nav>"
+      "<header class=\"site-header\">"
+      ++ "<div class=\"site-header-inner\">"
+      ++ "<a class=\"site-logo\" href=\"/\">by-cha.se</a>"
+      ++ "<nav class=\"site-nav\">"
+      ++ "<a href=\"/#writing\" class=\"nav-link" ++ w_cls ++ "\">writing</a>"
+      ++ "<a href=\"/projects.html\" class=\"nav-link" ++ p_cls ++ "\">projects</a>"
+      ++ "<a href=\"/about.html\" class=\"nav-link" ++ a_cls ++ "\">about</a>"
+      ++ "<a href=\"https://github.com/Ch4s3\" target=\"_blank\" class=\"nav-gh\">github \xe2\x86\x92</a>"
+      ++ "<button class=\"theme-toggle\" aria-label=\"toggle theme\">\xe2\x98\x80</button>"
+      ++ "</nav></div></header>"
     )
   end
+
+  -- ── Footer ─────────────────────────────────────────────────────────────────
 
   pfn site_footer() : IOList do
     IOList.from_string(
       "<footer class=\"site-footer\">"
-      ++ "<a href=\"https://github.com/Ch4s3\">GitHub</a>"
-      ++ " · "
-      ++ "<a href=\"https://twitter.com/ChaseGilliam\">Twitter</a>"
+      ++ "<span class=\"footer-brand\">by-cha.se</span>"
+      ++ "<span class=\"footer-copy\">\xc2\xa9 2025</span>"
       ++ "</footer>"
-      ++ "<script src=\"/js/prism.js\"></script>"
+      ++ "<script src=\"/js/site.js\"></script>"
     )
   end
 
-  pfn wrap_page(content : IOList) : IOList do
-    site_nav()
-    |> IOList.append(IOList.from_string("<main class=\"site-main\">"))
-    |> IOList.append(content)
-    |> IOList.append(IOList.from_string("</main>"))
-    |> IOList.append(site_footer())
+  -- ── Full HTML document ─────────────────────────────────────────────────────
+
+  pfn page_doc(title : String, head_extra : String, active : String, main_content : IOList, foot_extra : String) : IOList do
+    IOList.from_string("<!DOCTYPE html><html lang=\"en\" data-theme=\"dark\"><head>")
+      |> IOList.append(site_head(title, head_extra))
+      |> IOList.append(IOList.from_string("</head><body>"))
+      |> IOList.append(site_nav(active))
+      |> IOList.append(main_content)
+      |> IOList.append(site_footer())
+      |> IOList.append(IOList.from_string(foot_extra ++ "</body></html>"))
   end
 
-  pfn default_layout() do
-    Build.LayoutFn(fn page -> fn content ->
-      let title = Page.meta_title(page)
-      Html.layout(title, site_head(), wrap_page(content))
-    )
+  -- ── Date formatting (YYYY-MM-DD -> "Apr 20") ──────────────────────────────
+
+  pfn fmt_month(mm : String) : String do
+    match mm do
+    "01" -> "Jan" | "02" -> "Feb" | "03" -> "Mar" | "04" -> "Apr"
+    "05" -> "May" | "06" -> "Jun" | "07" -> "Jul" | "08" -> "Aug"
+    "09" -> "Sep" | "10" -> "Oct" | "11" -> "Nov" | "12" -> "Dec"
+    _    -> mm
+    end
   end
+
+  pfn fmt_date(date : String) : String do
+    if String.byte_size(date) < 10 do date
+    else do
+      let mm  = String.slice_bytes(date, 5, 2)
+      let dd  = String.slice_bytes(date, 8, 2)
+      let day = if String.starts_with(dd, "0") do String.slice_bytes(dd, 1, 1) else dd end
+      fmt_month(mm) ++ " " ++ day
+    end
+    end
+  end
+
+  -- ── Tag helpers ────────────────────────────────────────────────────────────
+
+  pfn tag_pill(tag : String) : String do
+    "<span class=\"tag-pill\">" ++ Html.escape(tag) ++ "</span>"
+  end
+
+  pfn first_tag(tags : List(String)) : String do
+    match tags do
+    Nil        -> ""
+    Cons(t, _) -> t
+    end
+  end
+
+  pfn tag_pills_html(tags : List(String)) : IOList do
+    Html.list(tags, fn t -> IOList.from_string(tag_pill(t)))
+  end
+
+  -- ── Post layout ────────────────────────────────────────────────────────────
 
   pfn post_layout() do
-    Build.LayoutFn(fn page -> fn content ->
+    Build.LayoutFn(fn page -> fn content -> do
       let title     = Page.meta_title(page)
-      let doc_title = Page.meta_title(page)
       let date      = Page.meta_date(page)
+      let tags      = Page.meta_tags(page)
       let date_html =
         if String.is_empty(date) do ""
-        else "<time class=\"post-date\">" ++ Html.escape(date) ++ "</time>"
+        else "<div class=\"post-meta\"><time>" ++ Html.escape(fmt_date(date)) ++ "</time></div>"
         end
-      let header =
+      let tag_html  = IOList.to_string(tag_pills_html(tags))
+      let tag_block =
+        if String.is_empty(tag_html) do ""
+        else "<div class=\"post-tags\">" ++ tag_html ++ "</div>"
+        end
+      let main_html =
         IOList.from_string(
-          "<header class=\"post-header\">"
+          "<div id=\"read-progress\"></div>"
+          ++ "<main class=\"post-main\">"
+          ++ "<div class=\"post-back\"><a href=\"/\" class=\"back-link\">\xe2\x86\x90 writing</a></div>"
+          ++ "<header class=\"post-header\">"
+          ++ tag_block
           ++ "<h1 class=\"post-title\">" ++ Html.escape(title) ++ "</h1>"
           ++ date_html
           ++ "</header>"
-        )
-      let article =
-        header
-        |> IOList.append(IOList.from_string("<article class=\"post-body\" data-pagefind-body>"))
-        |> IOList.append(content)
-        |> IOList.append(IOList.from_string("</article>"))
-      Html.layout(doc_title, site_head(), wrap_page(article))
+          ++ "<div class=\"post-divider\"></div>"
+          ++ "<article class=\"post-body\" data-pagefind-body>")
+          |> IOList.append(content)
+          |> IOList.append(IOList.from_string(
+            "</article>"
+            ++ "<div class=\"post-footer-tags\">" ++ tag_html ++ "</div>"
+            ++ "</main>"
+          ))
+      page_doc(title, "<link rel=\"stylesheet\" href=\"/css/prism.css\">", "writing",
+               main_html, "<script src=\"/js/prism.js\"></script>")
+    end)
+  end
+
+  -- ── Default layout ─────────────────────────────────────────────────────────
+
+  pfn default_layout() do
+    Build.LayoutFn(fn page -> fn content -> do
+      let title     = Page.meta_title(page)
+      let main_html =
+        IOList.from_string("<main class=\"default-main\">")
+          |> IOList.append(content)
+          |> IOList.append(IOList.from_string("</main>"))
+      page_doc(title, "", "about", main_html, "")
+    end)
+  end
+
+  -- ── Projects layout ────────────────────────────────────────────────────────
+
+  pfn projects_layout() do
+    Build.LayoutFn(fn page -> fn ignored -> do
+      let title     = Page.meta_title(page)
+      let cards     = projects_cards_html()
+      let main_html =
+        IOList.from_string(
+          "<main class=\"projects-main\"><div class=\"projects-inner\">"
+          ++ "<div class=\"projects-page-header\">"
+          ++ "<p class=\"projects-eyebrow\">Open Source</p>"
+          ++ "<div class=\"projects-title-row\">"
+          ++ "<h1 class=\"projects-title\">Projects</h1>"
+          ++ "<a href=\"https://github.com/Ch4s3\" target=\"_blank\" class=\"projects-gh-link\">all on GitHub \xe2\x86\x92</a>"
+          ++ "</div>"
+          ++ "<p class=\"projects-sub\">A selection of things built in the open. Mostly Elixir and Ruby.</p>"
+          ++ "</div>"
+          ++ "<div class=\"projects-list\">")
+          |> IOList.append(cards)
+          |> IOList.append(IOList.from_string("</div></div></main>"))
+      page_doc(title, "", "projects", main_html, "")
+    end)
+  end
+
+  pfn projects_cards_html() : IOList do
+    project_card("ex_vault", "Elixir", "187",
+      "HashiCorp Vault client for Elixir with automatic token renewal, dynamic secret caching, and first-class support for Kubernetes service account authentication.",
+      Cons("secrets", Cons("vault", Cons("kubernetes", Nil))),
+      "MIT", "Mar 2024", "https://github.com/Ch4s3/ex_vault")
+    |> IOList.append(project_card("live_admin", "Phoenix", "142",
+      "Auto-generated admin interface for Phoenix LiveView apps. Introspects your Ecto schemas at compile time and renders CRUD screens without template code.",
+      Cons("phoenix", Cons("liveview", Cons("ecto", Nil))),
+      "MIT", "Jan 2024", "https://github.com/Ch4s3/live_admin"))
+    |> IOList.append(project_card("rbundler", "Ruby", "312",
+      "An rbenv plugin that automatically activates Bundler binstubs when you enter a project directory, eliminating the bundle exec prefix for every Ruby command.",
+      Cons("rbenv", Cons("bundler", Cons("shell", Nil))),
+      "MIT", "Nov 2023", "https://github.com/Ch4s3/rbundler"))
+    |> IOList.append(project_card("memex", "Ruby", "67",
+      "Transparent memoization for Ruby methods with TTL expiry, LRU eviction, and an optional Redis backend. One decorator, automatic invalidation, no manual cache keys.",
+      Cons("caching", Cons("redis", Cons("performance", Nil))),
+      "MIT", "Sep 2023", "https://github.com/Ch4s3/memex"))
+  end
+
+  pfn project_card(name : String, lang : String, stars : String, desc : String, tags : List(String),
+                   license : String, updated : String, url : String) : IOList do
+    let tag_chips = IOList.to_string(
+      Html.list(tags, fn t -> IOList.from_string("<span class=\"proj-tag\">" ++ Html.escape(t) ++ "</span>")))
+    IOList.from_string(
+      "<div class=\"proj-card\">"
+      ++ "<div class=\"proj-card-top\">"
+      ++ "<h2 class=\"proj-name\">" ++ Html.escape(name) ++ "</h2>"
+      ++ "<span class=\"proj-lang\">" ++ Html.escape(lang) ++ "</span>"
+      ++ "<span class=\"proj-stars\">\xe2\x98\x85 " ++ Html.escape(stars) ++ "</span>"
+      ++ "<a href=\"" ++ Html.escape(url) ++ "\" target=\"_blank\" class=\"proj-gh\">github \xe2\x86\x92</a>"
+      ++ "</div>"
+      ++ "<div class=\"proj-divider\"></div>"
+      ++ "<p class=\"proj-desc\">" ++ Html.escape(desc) ++ "</p>"
+      ++ "<div class=\"proj-card-footer\">"
+      ++ "<div class=\"proj-tags\">" ++ tag_chips ++ "</div>"
+      ++ "<span class=\"proj-meta\">" ++ Html.escape(license) ++ " \xc2\xb7 " ++ Html.escape(updated) ++ "</span>"
+      ++ "</div></div>"
     )
   end
+
+  -- ── Homepage generator ─────────────────────────────────────────────────────
+
+  pfn homepage_index_fn() do
+    SiteIndex.IndexFn(fn entries ->
+      let post_list_html = homepage_post_items(entries)
+      let projects_html  = homepage_project_cards()
+      let main_html =
+        IOList.from_string(
+          "<main class=\"home-main\">"
+          ++ "<section class=\"hero\">"
+          ++ "<h1 class=\"hero-name\">Chase Gilliam<span class=\"cursor\"></span></h1>"
+          ++ "<p class=\"hero-sub\">// software engineer<br>// writing about Elixir, Ruby &amp; whatever else</p>"
+          ++ "</section>"
+          ++ "<section class=\"search-section\">"
+          ++ "<div class=\"search-wrap\">"
+          ++ "<span class=\"search-icon\">\xe2\x8c\x95</span>"
+          ++ "<input id=\"search\" type=\"search\" placeholder=\"search posts\xe2\x80\xa6\" autocomplete=\"off\" spellcheck=\"false\" class=\"search-input\">"
+          ++ "<span id=\"search-badge\" class=\"search-badge\"></span>"
+          ++ "</div></section>"
+          ++ "<section id=\"writing\" class=\"home-section\">"
+          ++ "<div class=\"section-hd\"><h2 class=\"section-label\">Recent Writing</h2></div>"
+          ++ "<div id=\"no-results\" class=\"no-results\" hidden>no posts matching \xe2\x80\x9c<span id=\"nr-q\"></span>\xe2\x80\x9d</div>"
+          ++ "<div class=\"post-list\" id=\"post-list\">")
+          |> IOList.append(post_list_html)
+          |> IOList.append(IOList.from_string(
+            "</div></section>"
+            ++ "<section id=\"projects\" class=\"home-section\">"
+            ++ "<div class=\"section-hd\">"
+            ++ "<h2 class=\"section-label\">Projects</h2>"
+            ++ "<a href=\"/projects.html\" class=\"section-more\">all projects \xe2\x86\x92</a>"
+            ++ "</div>"
+            ++ "<div class=\"project-grid\">"))
+          |> IOList.append(projects_html)
+          |> IOList.append(IOList.from_string("</div></section></main>"))
+      page_doc("by Chase", "", "writing", main_html, "")
+    )
+  end
+
+  pfn homepage_post_items(entries : List(SiteIndex.Entry)) : IOList do
+    Html.list(entries, fn e -> do
+      let slug        = SiteIndex.entry_slug(e)
+      let title       = SiteIndex.entry_title(e)
+      let date        = SiteIndex.entry_date(e)
+      let tags        = SiteIndex.entry_tags(e)
+      let tag         = first_tag(tags)
+      let tag_lower   = String.to_lowercase(tag)
+      let title_lower = String.to_lowercase(title)
+      let pill =
+        if String.is_empty(tag) do ""
+        else "<span class=\"post-tag\">" ++ Html.escape(tag) ++ "</span>"
+        end
+      IOList.from_string(
+        "<div class=\"post-item\" data-title=\"" ++ Html.escape(title_lower)
+        ++ "\" data-tag=\"" ++ Html.escape(tag_lower) ++ "\">"
+        ++ pill
+        ++ "<a href=\"/" ++ slug ++ ".html\" class=\"post-item-title\">"
+        ++ Html.escape(title) ++ "</a>"
+        ++ "<span class=\"post-item-date\">" ++ Html.escape(fmt_date(date)) ++ "</span>"
+        ++ "</div>"
+      )
+    end)
+  end
+
+  pfn homepage_project_cards() : IOList do
+    mini_card("ex_vault", "Elixir", "187",
+      "Vault client for Elixir with automatic token renewal and K8s auth.")
+    |> IOList.append(mini_card("live_admin", "Phoenix", "142",
+      "Auto-generated admin interface for Phoenix LiveView and Ecto."))
+    |> IOList.append(mini_card("rbundler", "Ruby", "312",
+      "rbenv plugin that auto-activates Bundler binstubs per project."))
+    |> IOList.append(mini_card("memex", "Ruby", "67",
+      "Transparent memoization with TTL, LRU eviction, and Redis backend."))
+  end
+
+  pfn mini_card(name : String, lang : String, stars : String, desc : String) : IOList do
+    IOList.from_string(
+      "<div class=\"proj-mini-card\">"
+      ++ "<div class=\"proj-mini-top\">"
+      ++ "<span class=\"proj-mini-name\">" ++ Html.escape(name) ++ "</span>"
+      ++ "<span class=\"proj-lang\">" ++ Html.escape(lang) ++ "</span>"
+      ++ "</div>"
+      ++ "<p class=\"proj-mini-desc\">" ++ Html.escape(desc) ++ "</p>"
+      ++ "<div class=\"proj-mini-stars\">\xe2\x98\x85 " ++ Html.escape(stars) ++ "</div>"
+      ++ "</div>"
+    )
+  end
+
+  -- ── Layout selector ────────────────────────────────────────────────────────
 
   pfn selector() do
     Build.Selector(fn name ->
       match name do
-      "post" -> post_layout()
-      _      -> default_layout()
+      "post"     -> post_layout()
+      "projects" -> projects_layout()
+      _          -> default_layout()
       end
     )
   end
+
+  -- ── Config ─────────────────────────────────────────────────────────────────
 
   pfn load_cfg() : Result(Config.Site, String) do
     let d       = Config.default()
@@ -91,28 +325,64 @@ mod ByChase do
     SiteConfig.load(SiteConfig.default_path(), content, output, static, title, base)
   end
 
+  pfn build_css() : Result(Unit, String) do
+    let cmd = "npx esbuild src/css/site.css --bundle --minify --outfile=static/css/site.css >/dev/null 2>&1"
+    let _ = println("[css] building...")
+    match Process.run("sh", Cons("-c", Cons(cmd, Nil))) do
+    Err(e) -> Err("css build failed to spawn: " ++ e)
+    Ok(r)  -> do
+      let code = Process.exit_code(r)
+      let err  = Process.stderr(r)
+      if code == 0 do Ok(())
+      else Err("css build exited " ++ int_to_string(code) ++ ": " ++ err)
+      end
+    end
+    end
+  end
+
+  pfn start_css_watch() : Unit do
+    let cmd = "npx esbuild src/css/site.css --bundle --watch --outfile=static/css/site.css"
+    match Process.spawn_async("sh", Cons("-c", Cons(cmd, Nil))) do
+    Err(e) -> println("[css] esbuild watch failed to start: " ++ e)
+    Ok(_)  -> println("[css] watching src/css/")
+    end
+  end
+
+  pfn serve(port : Int) : Unit do
+    match load_cfg() do
+    Err(msg) -> println("error loading config: " ++ msg)
+    Ok(cfg)  -> do
+      let _ = start_css_watch()
+      Serve.run_with_selector(cfg, selector(), "lib", port)
+    end
+    end
+  end
+
   fn main() do
     let args = List.drop(System.argv(), 1)
     match args do
-    Cons("serve", _) -> do
-      match load_cfg() do
-      Err(msg) -> println("error loading config: " ++ msg)
-      Ok(cfg)  -> Serve.run_with_selector(cfg, selector(), "lib", 4000)
-      end
+    Cons("serve", Cons("--port", Cons(p, _))) -> do
+      let port = match string_to_int(p) do Some(n) -> n | None -> 4000 end
+      serve(port)
     end
+    Cons("serve", _) -> serve(4000)
     _ -> do
       match load_cfg() do
       Err(msg) ->
         println("error loading config: " ++ msg)
       Ok(cfg) ->
-        let out_dir = "" ++ Config.site_output_dir(cfg)
-        let hooks = {
-          before: Nil,
-          after:  Cons(Hook.shell("npx pagefind --site " ++ out_dir), Nil)
-        }
-        match Build.run_with_selector_and_hooks(cfg, selector(), hooks) do
+        match build_css() do
         Err(msg) -> println("error: " ++ msg)
-        Ok(_)    -> println("done.")
+        Ok(_) ->
+          let out_dir = "" ++ Config.site_output_dir(cfg)
+          let hooks = {
+            before: Nil,
+            after:  Cons(Hook.shell("npx pagefind --site " ++ out_dir), Nil)
+          }
+          match Build.run_with_selector_hooks_and_index(cfg, selector(), hooks, homepage_index_fn()) do
+          Err(msg) -> println("error: " ++ msg)
+          Ok(_)    -> println("done.")
+          end
         end
       end
     end
