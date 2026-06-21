@@ -6,13 +6,14 @@ mod ByChase do
     IOList.from_string(
       "<meta charset=\"utf-8\">"
       ++ "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
+      ++ "<meta name=\"description\" content=\"Writing about software engineering, Elixir, Ruby, and building tools.\">"
       ++ "<title>" ++ Html.escape(title) ++ "</title>"
+      ++ "<script>try{var _t=localStorage.getItem('theme');if(_t==='light')document.documentElement.setAttribute('data-theme','light');}catch(e){}</script>"
       ++ "<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">"
       ++ "<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>"
-      ++ "<link href=\"https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;1,400&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap\" rel=\"stylesheet\">"
-      ++ "<link rel=\"stylesheet\" href=\"/css/site.css\">"
-      ++ extra
     )
+    |> IOList.append(SiteHtml.async_stylesheet("https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;1,400&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap"))
+    |> IOList.append(IOList.from_string("<link rel=\"stylesheet\" href=\"/css/site.css\">" ++ extra))
   end
 
   -- ── Nav ────────────────────────────────────────────────────────────────────
@@ -25,11 +26,11 @@ mod ByChase do
       "<header class=\"site-header\">"
       ++ "<div class=\"site-header-inner\">"
       ++ "<a class=\"site-logo\" href=\"/\">by-cha.se</a>"
-      ++ "<nav class=\"site-nav\">"
+      ++ "<nav class=\"site-nav\" aria-label=\"Main navigation\">"
       ++ "<a href=\"/#writing\" class=\"nav-link" ++ w_cls ++ "\">writing</a>"
       ++ "<a href=\"/projects.html\" class=\"nav-link" ++ p_cls ++ "\">projects</a>"
       ++ "<a href=\"/about.html\" class=\"nav-link" ++ a_cls ++ "\">about</a>"
-      ++ "<a href=\"https://github.com/Ch4s3\" target=\"_blank\" class=\"nav-gh\">github \xe2\x86\x92</a>"
+      ++ "<a href=\"https://github.com/Ch4s3\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"nav-gh\">github \xe2\x86\x92</a>"
       ++ "<button class=\"theme-toggle\" aria-label=\"toggle theme\">\xe2\x98\x80</button>"
       ++ "</nav></div></header>"
     )
@@ -105,9 +106,10 @@ mod ByChase do
       let title     = Page.meta_title(page)
       let date      = Page.meta_date(page)
       let tags      = Page.meta_tags(page)
+      let disp      = fmt_date(date)
       let date_html =
         if String.is_empty(date) do ""
-        else "<div class=\"post-meta\"><time>" ++ Html.escape(fmt_date(date)) ++ "</time></div>"
+        else "<div class=\"post-meta\">" ++ SiteHtml.time_elem(date, disp) ++ "</div>"
         end
       let tag_html  = IOList.to_string(tag_pills_html(tags))
       let tag_block =
@@ -116,7 +118,7 @@ mod ByChase do
         end
       let main_html =
         IOList.from_string(
-          "<div id=\"read-progress\"></div>"
+          "<div id=\"read-progress\" aria-hidden=\"true\"></div>"
           ++ "<main class=\"post-main\">"
           ++ "<div class=\"post-back\"><a href=\"/\" class=\"back-link\">\xe2\x86\x90 writing</a></div>"
           ++ "<header class=\"post-header\">"
@@ -163,7 +165,7 @@ mod ByChase do
           ++ "<p class=\"projects-eyebrow\">Open Source</p>"
           ++ "<div class=\"projects-title-row\">"
           ++ "<h1 class=\"projects-title\">Projects</h1>"
-          ++ "<a href=\"https://github.com/Ch4s3\" target=\"_blank\" class=\"projects-gh-link\">all on GitHub \xe2\x86\x92</a>"
+          ++ "<a href=\"https://github.com/Ch4s3\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"projects-gh-link\">all on GitHub \xe2\x86\x92</a>"
           ++ "</div>"
           ++ "<p class=\"projects-sub\">A selection of things built in the open. Mostly Elixir and Ruby.</p>"
           ++ "</div>"
@@ -203,7 +205,7 @@ mod ByChase do
       ++ "<h2 class=\"proj-name\">" ++ Html.escape(name) ++ "</h2>"
       ++ "<span class=\"proj-lang\">" ++ Html.escape(lang) ++ "</span>"
       ++ "<span class=\"proj-stars\">\xe2\x98\x85 " ++ Html.escape(stars) ++ "</span>"
-      ++ "<a href=\"" ++ Html.escape(url) ++ "\" target=\"_blank\" class=\"proj-gh\">github \xe2\x86\x92</a>"
+      ++ "<a href=\"" ++ Html.escape(url) ++ "\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"proj-gh\">github \xe2\x86\x92</a>"
       ++ "</div>"
       ++ "<div class=\"proj-divider\"></div>"
       ++ "<p class=\"proj-desc\">" ++ Html.escape(desc) ++ "</p>"
@@ -224,13 +226,13 @@ mod ByChase do
         IOList.from_string(
           "<main class=\"home-main\">"
           ++ "<section class=\"hero\">"
-          ++ "<h1 class=\"hero-name\">Chase Gilliam<span class=\"cursor\"></span></h1>"
+          ++ "<h1 class=\"hero-name\">Chase Gilliam<span class=\"cursor\" aria-hidden=\"true\"></span></h1>"
           ++ "<p class=\"hero-sub\">// software engineer<br>// writing about Elixir, Ruby &amp; whatever else</p>"
           ++ "</section>"
           ++ "<section class=\"search-section\">"
           ++ "<div class=\"search-wrap\">"
           ++ "<span class=\"search-icon\">\xe2\x8c\x95</span>"
-          ++ "<input id=\"search\" type=\"search\" placeholder=\"search posts\xe2\x80\xa6\" autocomplete=\"off\" spellcheck=\"false\" class=\"search-input\">"
+          ++ "<input id=\"search\" type=\"search\" aria-label=\"Search posts\" placeholder=\"search posts\xe2\x80\xa6\" autocomplete=\"off\" spellcheck=\"false\" class=\"search-input\">"
           ++ "<span id=\"search-badge\" class=\"search-badge\"></span>"
           ++ "</div></section>"
           ++ "<section id=\"writing\" class=\"home-section\">"
