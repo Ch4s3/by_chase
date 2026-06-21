@@ -353,10 +353,11 @@ mod ByChase do
   pfn serve(port : Int) : Unit do
     match load_cfg() do
     Err(msg) -> println("error loading config: " ++ msg)
-    Ok(cfg)  -> do
-      let _ = start_css_watch()
-      Serve.run_with_selector_and_index(cfg, selector(), "lib", homepage_index_fn(), port)
-    end
+    Ok(cfg)  ->
+      match build_css() do
+      Err(msg) -> println("error: " ++ msg)
+      Ok(_)    -> Serve.run_with_selector_and_index(cfg, selector(), "lib", homepage_index_fn(), port)
+      end
     end
   end
 
