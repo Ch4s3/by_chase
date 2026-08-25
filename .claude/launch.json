@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "by_chase-serve",
+      "runtimeExecutable": "./.march/build/debug/by_chase",
+      "runtimeArgs": ["serve", "--port", "4000"],
+      "port": 4000
+    }
+  ]
+}

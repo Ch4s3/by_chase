@@ -175,7 +175,7 @@ mod ByChase do
           ++ "<h1 class=\"projects-title\">Projects</h1>"
           ++ "<a href=\"https://github.com/Ch4s3\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"projects-gh-link\">all on GitHub \xe2\x86\x92</a>"
           ++ "</div>"
-          ++ "<p class=\"projects-sub\">A selection of things built in the open. Mostly Elixir and Ruby.</p>"
+          ++ "<p class=\"projects-sub\">A selection of things built in the open.</p>"
           ++ "</div>"
           ++ "<div class=\"projects-list\">")
           |> IOList.append(cards)
@@ -184,42 +184,62 @@ mod ByChase do
     end)
   end
 
-  pfn projects_cards_html() : IOList do
-    project_card("ex_vault", "Elixir", "187",
-      "HashiCorp Vault client for Elixir with automatic token renewal, dynamic secret caching, and first-class support for Kubernetes service account authentication.",
-      Cons("secrets", Cons("vault", Cons("kubernetes", Nil))),
-      "MIT", "Mar 2024", "https://github.com/Ch4s3/ex_vault")
-    |> IOList.append(project_card("live_admin", "Phoenix", "142",
-      "Auto-generated admin interface for Phoenix LiveView apps. Introspects your Ecto schemas at compile time and renders CRUD screens without template code.",
-      Cons("phoenix", Cons("liveview", Cons("ecto", Nil))),
-      "MIT", "Jan 2024", "https://github.com/Ch4s3/live_admin"))
-    |> IOList.append(project_card("rbundler", "Ruby", "312",
-      "An rbenv plugin that automatically activates Bundler binstubs when you enter a project directory, eliminating the bundle exec prefix for every Ruby command.",
-      Cons("rbenv", Cons("bundler", Cons("shell", Nil))),
-      "MIT", "Nov 2023", "https://github.com/Ch4s3/rbundler"))
-    |> IOList.append(project_card("memex", "Ruby", "67",
-      "Transparent memoization for Ruby methods with TTL expiry, LRU eviction, and an optional Redis backend. One decorator, automatic invalidation, no manual cache keys.",
-      Cons("caching", Cons("redis", Cons("performance", Nil))),
-      "MIT", "Sep 2023", "https://github.com/Ch4s3/memex"))
+  -- ── Project data ───────────────────────────────────────────────────────────
+  -- One content/projects/<slug>.md per project: front-matter for structured
+  -- fields (language, license, updated, repo_url — read via Page.field since
+  -- Page.Meta has no dedicated accessors for them), body text is the
+  -- hand-written description. Listed explicitly (not Dir-scanned) so display
+  -- order is a deliberate choice, not filesystem order.
+
+  pfn project_slugs() : List(String) do
+    Cons("march", Cons("onda", Cons("snowflex", Cons("bastion", Nil))))
   end
 
-  pfn project_card(name : String, lang : String, stars : String, desc : String, tags : List(String),
-                   license : String, updated : String, url : String) : IOList do
-    let tag_chips = IOList.to_string(
-      Html.list(tags, fn t -> IOList.from_string("<span class=\"proj-tag\">" ++ Html.escape(t) ++ "</span>")))
+  pfn load_project(slug : String) : Option((Page.Meta, String)) do
+    let path = "content/projects/" ++ slug ++ ".md"
+    match File.read(path) do
+    Err(_) -> None
+    Ok(content) ->
+      match FrontMatter.split(content) do
+      (meta_str, body) -> Some((Page.decode(path, meta_str), String.trim(body)))
+      end
+    end
+  end
+
+  pfn load_projects() : List((Page.Meta, String)) do
+    List.filter_map(project_slugs(), load_project)
+  end
+
+  pfn field_or(meta : Page.Meta, key : String, dflt : String) : String do
+    match Page.field(meta, key) do
+    Some(v) -> v
+    None    -> dflt
+    end
+  end
+
+  pfn projects_cards_html() : IOList do
+    Html.list(load_projects(), fn pair ->
+      match pair do (meta, desc) -> project_card(meta, desc) end)
+  end
+
+  pfn project_card(meta : Page.Meta, desc : String) : IOList do
+    let name    = Page.meta_title(meta)
+    let lang    = field_or(meta, "language", "")
+    let license = field_or(meta, "license", "")
+    let updated = field_or(meta, "updated", "")
+    let url     = field_or(meta, "repo_url", "")
+    let license_prefix = if String.is_empty(license) do "" else Html.escape(license) ++ " \xc2\xb7 " end
     IOList.from_string(
       "<div class=\"proj-card\">"
       ++ "<div class=\"proj-card-top\">"
       ++ "<h2 class=\"proj-name\">" ++ Html.escape(name) ++ "</h2>"
       ++ "<span class=\"proj-lang\">" ++ Html.escape(lang) ++ "</span>"
-      ++ "<span class=\"proj-stars\">\xe2\x98\x85 " ++ Html.escape(stars) ++ "</span>"
       ++ "<a href=\"" ++ Html.escape(url) ++ "\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"proj-gh\">github \xe2\x86\x92</a>"
       ++ "</div>"
       ++ "<div class=\"proj-divider\"></div>"
       ++ "<p class=\"proj-desc\">" ++ Html.escape(desc) ++ "</p>"
       ++ "<div class=\"proj-card-footer\">"
-      ++ "<div class=\"proj-tags\">" ++ tag_chips ++ "</div>"
-      ++ "<span class=\"proj-meta\">" ++ Html.escape(license) ++ " \xc2\xb7 " ++ Html.escape(updated) ++ "</span>"
+      ++ "<span class=\"proj-meta\">" ++ license_prefix ++ Html.escape(updated) ++ "</span>"
       ++ "</div></div>"
     )
   end
@@ -288,17 +308,13 @@ mod ByChase do
   end
 
   pfn homepage_project_cards() : IOList do
-    mini_card("ex_vault", "Elixir", "187",
-      "Vault client for Elixir with automatic token renewal and K8s auth.")
-    |> IOList.append(mini_card("live_admin", "Phoenix", "142",
-      "Auto-generated admin interface for Phoenix LiveView and Ecto."))
-    |> IOList.append(mini_card("rbundler", "Ruby", "312",
-      "rbenv plugin that auto-activates Bundler binstubs per project."))
-    |> IOList.append(mini_card("memex", "Ruby", "67",
-      "Transparent memoization with TTL, LRU eviction, and Redis backend."))
+    Html.list(load_projects(), fn pair ->
+      match pair do (meta, desc) -> mini_card(meta, desc) end)
   end
 
-  pfn mini_card(name : String, lang : String, stars : String, desc : String) : IOList do
+  pfn mini_card(meta : Page.Meta, desc : String) : IOList do
+    let name = Page.meta_title(meta)
+    let lang = field_or(meta, "language", "")
     IOList.from_string(
       "<div class=\"proj-mini-card\">"
       ++ "<div class=\"proj-mini-top\">"
@@ -306,7 +322,6 @@ mod ByChase do
       ++ "<span class=\"proj-lang\">" ++ Html.escape(lang) ++ "</span>"
       ++ "</div>"
       ++ "<p class=\"proj-mini-desc\">" ++ Html.escape(desc) ++ "</p>"
-      ++ "<div class=\"proj-mini-stars\">\xe2\x98\x85 " ++ Html.escape(stars) ++ "</div>"
       ++ "</div>"
     )
   end
