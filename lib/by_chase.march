@@ -257,8 +257,11 @@ mod ByChase do
         IOList.from_string(
           "<main class=\"home-main\">"
           ++ "<section class=\"hero\">"
+          ++ "<div id=\"hero-anim\" class=\"hero-anim\" aria-hidden=\"true\"></div>"
+          ++ "<div class=\"hero-inner\">"
           ++ "<h1 class=\"hero-name\">Chase Gilliam<span class=\"cursor\" aria-hidden=\"true\"></span></h1>"
           ++ "<p class=\"hero-sub\">// software engineer<br>// writing about Elixir, Ruby &amp; whatever else</p>"
+          ++ "</div>"
           ++ "</section>"
           ++ "<section class=\"search-section\">"
           ++ "<div class=\"search-wrap\">"

@@ -2,4 +2,6 @@ out/
 .march/
 node_modules/
 static/css/site.css
+static/js/site.mjs
+static/js/site.mjs.map
 *.ll

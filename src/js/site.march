@@ -55,6 +55,227 @@ mod Site do
     end
   end
 
+  -- ── Hero animation ─────────────────────────────────────────────────────────
+  -- A deterministic seeded "orbital constellation" SVG, rendered once into
+  -- #hero-anim behind the homepage hero text. Ported from a design-canvas JS
+  -- prototype: a fake 52-week activity grid (not real data — purely
+  -- decorative, shaped to look organic) drives ~13 orbital nodes connected by
+  -- a dashed thread, each with a ring, a center star, and a planet dot that
+  -- spins via SVG's own <animateTransform> — no per-frame JS needed. Colors
+  -- are CSS custom properties (var(--accent) etc.), so light/dark theming is
+  -- automatic and this never needs to re-render on theme toggle.
+
+  fn rand_seed(n : Float) : Float do
+    let x = Math.sin(n *. 9301.0 +. 49297.0) *. 233280.0
+    x -. Math.floor(x)
+  end
+
+  -- String.from_float on a whole number prints a bare trailing dot ("28."
+  -- rather than "28" or "28.0") — an invalid SVG length. Pad it.
+  fn fmt1(x : Float) : String do
+    let s = String.from_float(Math.round(x *. 10.0) /. 10.0)
+    if String.ends_with(s, ".") do s ++ "0" else s end
+  end
+
+  pfn grid_density(w : Int) : Float do
+    if w < 13 do 0.22
+    else if w < 18 do 0.30
+    else if w < 27 do 0.42
+    else if w < 43 do 0.62
+    else 0.48
+    end
+    end
+    end
+    end
+  end
+
+  pfn grid_level(w : Int, d : Int) : Int do
+    let rng = rand_seed(int_to_float(w * 7 + d))
+    let den = grid_density(w)
+    if rng < den do
+      let ratio = rng /. den
+      if ratio < 0.15 do 4
+      else if ratio < 0.35 do 3
+      else if ratio < 0.6 do 2
+      else 1
+      end
+      end
+      end
+    else 0
+    end
+  end
+
+  pfn build_grid_days(w : Int, d : Int, acc : List(Int)) : List(Int) do
+    if d > 6 do acc
+    else build_grid_days(w, d + 1, Cons(grid_level(w, d), acc))
+    end
+  end
+
+  pfn build_grid_weeks(w : Int, acc : List(Int)) : List(Int) do
+    if w > 51 do acc
+    else build_grid_weeks(w + 1, build_grid_days(w, 0, acc))
+    end
+  end
+
+  -- 364 activity levels (0-4), week-major then day-minor, oldest first.
+  pfn build_grid() : List(Int) do
+    List.reverse(build_grid_weeks(0, Nil))
+  end
+
+  pfn week_sums_go(xs : List(Int), acc : List(Int)) : List(Int) do
+    match xs do
+    Nil -> List.reverse(acc)
+    _   -> do
+      let chunk = List.take(xs, 7)
+      let rest  = List.drop(xs, 7)
+      let total = List.fold_left(chunk, 0, fn (acc, x) -> acc + x)
+      week_sums_go(rest, Cons(total, acc))
+    end
+    end
+  end
+
+  -- 52 weekly totals.
+  pfn week_sums(grid : List(Int)) : List(Int) do
+    week_sums_go(grid, Nil)
+  end
+
+  pfn max_sum(sums : List(Int)) : Int do
+    List.fold_left(sums, 1, fn (acc, s) -> if s > acc do s else acc end)
+  end
+
+  pfn period_best(sums : List(Int), w : Int, s1 : Int, best_w : Int, best_s : Int) : (Int, Int) do
+    if w >= s1 do (best_w, best_s)
+    else do
+      let s = List.nth(sums, w)
+      if s > best_s do period_best(sums, w + 1, s1, w, s)
+      else period_best(sums, w + 1, s1, best_w, best_s)
+      end
+    end
+    end
+  end
+
+  pfn periods_go(sums : List(Int), p : Int, acc : List((Int, Int))) : List((Int, Int)) do
+    if p > 12 do List.reverse(acc)
+    else do
+      let s0 = p * 4
+      let s1 = Math.min_int(s0 + 4, 52)
+      match period_best(sums, s0, s1, s0, 0) do
+      (bw, bs) ->
+        if bs > 0 do periods_go(sums, p + 1, Cons((bw, bs), acc))
+        else periods_go(sums, p + 1, acc)
+        end
+      end
+    end
+    end
+  end
+
+  -- One representative (week, total) per ~4-week period, ascending by week —
+  -- so the timeline reads left-to-right across the year.
+  pfn period_nodes(sums : List(Int)) : List((Int, Int)) do
+    periods_go(sums, 0, Nil)
+  end
+
+  pfn last_or(xs : List((Int, Int)), dflt : (Int, Int)) : (Int, Int) do
+    match xs do
+    Nil            -> dflt
+    Cons(x, Nil)   -> x
+    Cons(_, rest)  -> last_or(rest, dflt)
+    end
+  end
+
+  pfn latest_week(nodes : List((Int, Int))) : Int do
+    match last_or(nodes, (51, 0)) do (w, _) -> w end
+  end
+
+  pfn svg_line(x1 : Float, y1 : Float, x2 : Float, y2 : Float) : String do
+    "<line x1=\"" ++ fmt1(x1) ++ "\" y1=\"" ++ fmt1(y1)
+    ++ "\" x2=\"" ++ fmt1(x2) ++ "\" y2=\"" ++ fmt1(y2)
+    ++ "\" style=\"stroke:var(--code-cmt)\" stroke-opacity=\"0.28\" stroke-width=\"0.6\""
+    ++ " stroke-dasharray=\"1 5\" stroke-linecap=\"round\"/>"
+  end
+
+  pfn svg_ring(x : Float, y : Float, r : Float, is_latest : Bool, dotted : Bool, act : Float) : String do
+    if is_latest do
+      "<circle cx=\"" ++ fmt1(x) ++ "\" cy=\"" ++ fmt1(y) ++ "\" r=\"" ++ fmt1(r)
+      ++ "\" fill=\"none\" style=\"stroke:var(--accent)\" stroke-opacity=\"0.75\""
+      ++ " stroke-width=\"1\" stroke-dasharray=\"5 4\"/>"
+    else do
+      let dash = if dotted do " stroke-dasharray=\"1.5 5\" stroke-linecap=\"round\"" else "" end
+      "<circle cx=\"" ++ fmt1(x) ++ "\" cy=\"" ++ fmt1(y) ++ "\" r=\"" ++ fmt1(r)
+      ++ "\" fill=\"none\" style=\"stroke:var(--code-cmt)\" stroke-opacity=\""
+      ++ fmt1(0.3 +. act *. 0.25) ++ "\" stroke-width=\"0.9\"" ++ dash ++ "/>"
+    end
+    end
+  end
+
+  pfn svg_star(x : Float, y : Float, is_latest : Bool, act : Float) : String do
+    let r    = if is_latest do 3.5 else 2.0 end
+    let fill = if is_latest do "var(--accent)" else "var(--code-cmt)" end
+    let op   = if is_latest do 0.9 else 0.4 +. act *. 0.4 end
+    "<circle cx=\"" ++ fmt1(x) ++ "\" cy=\"" ++ fmt1(y) ++ "\" r=\"" ++ fmt1(r)
+    ++ "\" style=\"fill:" ++ fill ++ "\" fill-opacity=\"" ++ fmt1(op) ++ "\"/>"
+  end
+
+  pfn svg_planet(x : Float, y : Float, px : Float, py : Float, is_latest : Bool, act : Float, dur : Float) : String do
+    let r    = if is_latest do 3.5 else 2.0 +. act *. 1.5 end
+    let fill = if is_latest do "var(--text)" else "var(--code-cmt)" end
+    let op   = if is_latest do 1.0 else 0.5 +. act *. 0.3 end
+    "<circle cx=\"" ++ fmt1(px) ++ "\" cy=\"" ++ fmt1(py) ++ "\" r=\"" ++ fmt1(r)
+    ++ "\" style=\"fill:" ++ fill ++ "\" fill-opacity=\"" ++ fmt1(op) ++ "\">"
+    ++ "<animateTransform attributeName=\"transform\" type=\"rotate\""
+    ++ " from=\"0 " ++ fmt1(x) ++ " " ++ fmt1(y) ++ "\""
+    ++ " to=\"360 " ++ fmt1(x) ++ " " ++ fmt1(y) ++ "\""
+    ++ " dur=\"" ++ fmt1(dur) ++ "s\" repeatCount=\"indefinite\"/></circle>"
+  end
+
+  pfn orbit_elems(nodes : List((Int, Int)), max_s : Int, latest_w : Int,
+                  has_prev : Bool, prev_x : Float, prev_y : Float, ni : Int) : String do
+    match nodes do
+    Nil -> ""
+    Cons(pair, rest) ->
+      match pair do
+      (w, s) -> do
+        let act       = int_to_float(s) /. int_to_float(max_s)
+        let r         = 10.0 +. act *. 28.0
+        let span      = Math.max_float(120.0 -. 2.0 *. (r +. 4.0), 0.0)
+        let x         = 28.0 +. (int_to_float(w) /. 51.0) *. (1440.0 -. 56.0)
+        let y         = r +. 4.0 +. rand_seed(int_to_float(w) *. 23.0) *. span
+        let is_latest = w == latest_w
+        let dotted    = ni % 3 != 2
+        let angle     = rand_seed(int_to_float(ni) *. 53.0) *. (2.0 *. Math.pi())
+        let px        = x +. Math.cos(angle) *. r
+        let py        = y +. Math.sin(angle) *. r
+        let rot_dur   = 22.0 +. rand_seed(int_to_float(ni) *. 7.0) *. 8.8
+        let line_html = if has_prev do svg_line(prev_x, prev_y, x, y) else "" end
+        line_html
+        ++ svg_ring(x, y, r, is_latest, dotted, act)
+        ++ svg_star(x, y, is_latest, act)
+        ++ svg_planet(x, y, px, py, is_latest, act, rot_dur)
+        ++ orbit_elems(rest, max_s, latest_w, true, x, y, ni + 1)
+      end
+      end
+    end
+  end
+
+  fn hero_anim_svg() : String do
+    let grid     = build_grid()
+    let sums     = week_sums(grid)
+    let nodes    = period_nodes(sums)
+    let max_s    = max_sum(sums)
+    let latest_w = latest_week(nodes)
+    let els      = orbit_elems(nodes, max_s, latest_w, false, 0.0, 0.0, 0)
+    "<svg width=\"100%\" height=\"100%\" viewBox=\"0 0 1440 120\""
+    ++ " preserveAspectRatio=\"xMidYMid meet\" style=\"display:block\" aria-hidden=\"true\">"
+    ++ els ++ "</svg>"
+  end
+
+  fn setup_hero_anim() : Unit do
+    match Dom.find("hero-anim") do
+    None     -> ()
+    Some(el) -> Dom.set_html(el, hero_anim_svg())
+    end
+  end
+
   -- ── Reading progress ───────────────────────────────────────────────────────
 
   fn setup_progress() : Unit do
@@ -132,8 +353,9 @@ mod Site do
 
   -- ── Entry point ────────────────────────────────────────────────────────────
 
-  fn main() : Unit do
+  fn main(_cap_foreign : Cap(IO.Foreign)) : Unit do
     setup_dark_mode()
+    setup_hero_anim()
     setup_progress()
     setup_search()
   end
