@@ -8,4 +8,4 @@ license = ""
 
 [deps]
 
-sigil = { path = "/Users/80197052/code/sigil/.claude/worktrees/competent-roentgen-9b6f3c" }
+sigil = { path = "/Users/80197052/code/sigil" }

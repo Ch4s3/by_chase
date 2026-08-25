@@ -1,0 +1,140 @@
+-- site.march — dark mode toggle, reading progress bar, homepage search
+-- Compile: march --target js -o static/js/site.mjs src/js/site.march
+mod Site do
+  needs IO.Foreign
+
+  extern "./site_ffi.mjs" : Cap(IO.Foreign) do
+    fn ls_get(key: String)              : Option(String) = "ls_get"
+    fn ls_set(key: String, val: String) : Unit           = "ls_set"
+    fn scroll_top()                     : Int            = "scroll_top"
+    fn scroll_height()                  : Int            = "scroll_height"
+    fn client_height()                  : Int            = "client_height"
+    fn on_scroll(handler: Unit -> Unit) : Unit           = "on_scroll"
+  end
+
+  -- Get an attribute value, returning a default if absent.
+  fn attr_or(el, name, default: String) : String do
+    match Dom.get_attr(el, name) do
+      None    -> default
+      Some(v) -> v
+    end
+  end
+
+  -- Show or hide an element via the HTML hidden attribute.
+  fn set_visible(el, visible: Bool) : Unit do
+    if visible do
+      Dom.remove_attr(el, "hidden")
+    else
+      Dom.set_attr(el, "hidden", "")
+    end
+  end
+
+  -- ── Dark mode ──────────────────────────────────────────────────────────────
+
+  fn setup_dark_mode() : Unit do
+    let saved = match ls_get("theme") do
+      None    -> "dark"
+      Some(t) -> t
+    end
+    match Dom.select("html") do
+      None       -> ()
+      Some(html) ->
+        Dom.set_attr(html, "data-theme", saved)
+        match Dom.select(".theme-toggle") do
+          None      -> ()
+          Some(btn) ->
+            Dom.set_text(btn, if saved == "dark" do "☀" else "◑" end)
+            Dom.listen(btn, "click", fn _ ->
+              let current = attr_or(html, "data-theme", "dark")
+              let next = if current == "dark" do "light" else "dark" end
+              let _ = Dom.set_attr(html, "data-theme", next)
+              let _ = ls_set("theme", next)
+              Dom.set_text(btn, if next == "dark" do "☀" else "◑" end)
+            )
+        end
+    end
+  end
+
+  -- ── Reading progress ───────────────────────────────────────────────────────
+
+  fn setup_progress() : Unit do
+    match Dom.find("read-progress") do
+      None      -> ()
+      Some(bar) ->
+        on_scroll(fn _ ->
+          let scrolled = scroll_top()
+          let total    = scroll_height() - client_height()
+          let pct      = if total > 0 do scrolled * 100 / total else 0 end
+          Dom.set_style(bar, "width", String.from_int(pct) ++ "%")
+        )
+    end
+  end
+
+  -- ── Homepage search ────────────────────────────────────────────────────────
+
+  fn reset_search(items, total: Int, badge) : Unit do
+    List.each(items, fn el -> Dom.remove_attr(el, "hidden"))
+    Dom.set_text(badge, String.from_int(total) ++ " posts")
+    Dom.remove_class(badge, "active")
+    match Dom.find("no-results") do
+      None     -> ()
+      Some(nr) -> Dom.set_attr(nr, "hidden", "")
+    end
+  end
+
+  fn filter_search(items, q: String, badge) : Unit do
+    let count = List.fold_left(items, 0, fn (acc, el) ->
+      let title    = String.to_lowercase(attr_or(el, "data-title", ""))
+      let tag      = String.to_lowercase(attr_or(el, "data-tag", ""))
+      let is_match = String.contains(title, q) || String.contains(tag, q)
+      let _        = set_visible(el, is_match)
+      if is_match do acc + 1 else acc end
+    )
+    match Dom.find("no-results") do
+      None     -> ()
+      Some(nr) ->
+        set_visible(nr, count == 0)
+        match Dom.find("nr-q") do
+          None      -> ()
+          Some(nrq) -> Dom.set_text(nrq, q)
+        end
+    end
+    if count == 0 do
+      Dom.set_text(badge, "no results")
+      Dom.remove_class(badge, "active")
+    else
+      Dom.set_text(badge, String.from_int(count) ++ " posts")
+      Dom.add_class(badge, "active")
+    end
+  end
+
+  fn setup_search() : Unit do
+    match Dom.find("search") do
+      None       -> ()
+      Some(input) ->
+        let items = Dom.select_all(".post-item")
+        let total = List.length(items)
+        match Dom.find("search-badge") do
+          None       -> ()
+          Some(badge) ->
+            Dom.set_text(badge, String.from_int(total) ++ " posts")
+            Dom.listen(input, "input", fn _ ->
+              let q = String.trim(String.to_lowercase(Dom.get_value(input)))
+              if String.is_empty(q) do
+                reset_search(items, total, badge)
+              else
+                filter_search(items, q, badge)
+              end
+            )
+        end
+    end
+  end
+
+  -- ── Entry point ────────────────────────────────────────────────────────────
+
+  fn main() : Unit do
+    setup_dark_mode()
+    setup_progress()
+    setup_search()
+  end
+end

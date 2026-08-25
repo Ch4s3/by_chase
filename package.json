@@ -1,0 +1,14 @@
+{
+  "name": "by-chase",
+  "private": true,
+  "scripts": {
+    "build:css": "esbuild src/css/site.css --bundle --minify --outfile=static/css/site.css",
+    "watch:css": "esbuild src/css/site.css --bundle --watch --outfile=static/css/site.css"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  },
+  "dependencies": {
+    "prismjs": "^1.30.0"
+  }
+}
