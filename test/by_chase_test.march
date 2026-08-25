@@ -5,12 +5,12 @@ mod ByChaseTest do
   needs IO.Process
 
   describe "ByChase.fmt_date" do
-    test "formats YYYY-MM-DD with a two-digit day" do
-      assert (ByChase.fmt_date("2018-04-19") == "Apr 19")
+    test "formats YYYY-MM-DD with a two-digit day and the year" do
+      assert (ByChase.fmt_date("2018-04-19") == "Apr 19, 2018")
     end
 
     test "strips the leading zero from a single-digit day" do
-      assert (ByChase.fmt_date("2016-11-09") == "Nov 9")
+      assert (ByChase.fmt_date("2016-11-09") == "Nov 9, 2016")
     end
 
     test "falls back to the raw string when too short to be a date" do
@@ -18,7 +18,7 @@ mod ByChaseTest do
     end
 
     test "falls back to the raw month code for an unrecognized month" do
-      assert (ByChase.fmt_date("2018-13-01") == "13 1")
+      assert (ByChase.fmt_date("2018-13-01") == "13 1, 2018")
     end
   end
 

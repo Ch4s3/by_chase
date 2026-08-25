@@ -47,7 +47,7 @@ class ArticlesSearchForm < FormObject
 end
 ```
 
-_I 've removed the doc lines and some caching logic for brevity, if you would like to view the original, it is available [here](https://github.com/Ch4s3/ink_stream/blob/98f43de401bcee53d46be42c92167da731112787/app/forms/articles_search_form.rb)_
+I've removed the doc lines and some caching logic for brevity, if you would like to view the original, it is available [here](https://github.com/Ch4s3/ink_stream/blob/98f43de401bcee53d46be42c92167da731112787/app/forms/articles_search_form.rb)
 
 Consider the initialization of publications: 
 ```ruby
@@ -65,7 +65,7 @@ def search
 end
 ```
 
-_view the whole file[here](https://github.com/Ch4s3/ink_stream/blob/98f43de401bcee53d46be42c92167da731112787/app/controllers/articles_controller.rb)_
+view the whole file [here](https://github.com/Ch4s3/ink_stream/blob/98f43de401bcee53d46be42c92167da731112787/app/controllers/articles_controller.rb)
 
 Now that we have our object in place, we can pass it to a view template that makes use of `form_for`. As you can see, there is no logic in the view, and we can simply fill in the select box with `@articles_search_form.publications`.
 ```erb
@@ -81,7 +81,7 @@ Now that we have our object in place, we can pass it to a view template that mak
 <% end %>
 ```
 
-_view the whole file [here](https://github.com/Ch4s3/ink_stream/blob/98f43de401bcee53d46be42c92167da731112787/app/views/articles/search.html.erb_
+view the whole file [here](https://github.com/Ch4s3/ink_stream/blob/98f43de401bcee53d46be42c92167da731112787/app/views/articles/search.html.erb)
 
 The form used in this view is by the books, and should be easy to maintain, since it only relies on receiving an object that includes `ActiveModel::Model` and has the fields title, and publications. 
 

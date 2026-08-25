@@ -85,10 +85,11 @@ mod ByChase do
   fn fmt_date(date : String) : String do
     if String.byte_size(date) < 10 do date
     else do
-      let mm  = String.slice_bytes(date, 5, 2)
-      let dd  = String.slice_bytes(date, 8, 2)
-      let day = if String.starts_with(dd, "0") do String.slice_bytes(dd, 1, 1) else dd end
-      fmt_month(mm) ++ " " ++ day
+      let yyyy = String.slice_bytes(date, 0, 4)
+      let mm   = String.slice_bytes(date, 5, 2)
+      let dd   = String.slice_bytes(date, 8, 2)
+      let day  = if String.starts_with(dd, "0") do String.slice_bytes(dd, 1, 1) else dd end
+      fmt_month(mm) ++ " " ++ day ++ ", " ++ yyyy
     end
     end
   end

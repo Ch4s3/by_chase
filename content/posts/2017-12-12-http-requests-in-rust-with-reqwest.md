@@ -12,14 +12,14 @@ While the book is great, I generally like to experiment and color outside of the
 
 After some reading over at [/r/rust](https://www.reddit.com/r/rust/) and a search of [crates.io](http://doc.crates.io/) I found [Reqwest](https://github.com/seanmonstar/reqwest), which is a higher level HTTP client built on top of [hyper](https://hyper.rs/). Hyper is fairly low level and is used by a number of popular Rust crates, but requires a bit more Rust knowledge and skill than I currently possess. With simplicity in mind, I'll be demonstrating HTTP calls with Reqwest.
 
-I'll assume you already have Rust installed, or can otherwise take a moment to head over to the [install page](https://www.rust-lang.org/en-US/install.html) and get setup. _[see also](https://doc.rust-lang.org/book/second-edition/ch01-01-installation.html)_
+I'll assume you already have Rust installed, or can otherwise take a moment to head over to the [install page](https://www.rust-lang.org/en-US/install.html) and get setup. [See also](https://doc.rust-lang.org/book/second-edition/ch01-01-installation.html).
 
 First create a package with cargo:
 ```bash
 cargo new http_test --bin
 ```
 
-This creates a new Rust project names http_test that is executable as a binary, due to the `--bin` flag. That means that once compiles, the project can be run as a stand alone piece of code. _[more info](https://doc.rust-lang.org/book/second-edition/ch01-02-hello-world.html#creating-a-project-with-cargo)_
+This creates a new Rust project names http_test that is executable as a binary, due to the `--bin` flag. That means that once compiles, the project can be run as a stand alone piece of code. [More info](https://doc.rust-lang.org/book/second-edition/ch01-02-hello-world.html#creating-a-project-with-cargo).
 
 Next, you'll want to add Reqwest to your project. Rust uses [toml](https://github.com/toml-lang/toml) for configuration, and dependencies are listed in `Cargo.toml`. Your `Cargo.toml` should look more or less like the following. 
 ```toml

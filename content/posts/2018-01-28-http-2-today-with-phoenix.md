@@ -249,7 +249,7 @@ defmodule Http2TodayWeb.LayoutView do
 end
 ```
 
-_Note, this is update from the original version of this post to use`unquote/1` to evaluate the environment at compile time since Mix isn't available in a running production app. Thanks to [OvermindDL1](https://twitter.com/OvermindDL1) for the feedback!_
+Note, this is update from the original version of this post to use `unquote/1` to evaluate the environment at compile time since Mix isn't available in a running production app. Thanks to [OvermindDL1](https://twitter.com/OvermindDL1) for the feedback!
 
 This will load assets from the dev server in dev mode and server the bundled files in production. Now we can use these function in `lib/http_2_today_web/templates/layout/app.html.eex`.
 ```html

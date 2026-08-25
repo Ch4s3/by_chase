@@ -6,7 +6,7 @@ tags: [elixir, phoenix, devops]
 draft: false
 ---
 
-_The original gist can be found[here](https://gist.github.com/Ch4s3/77f5946972f7677b0ab4e3a9d9e22729)_
+The original gist can be found [here](https://gist.github.com/Ch4s3/77f5946972f7677b0ab4e3a9d9e22729).
 
 Sometimes you find yourself with a set of requirements that lead in a direction that take you out of your comfort zone. Recently I was tasked with setting up deployment for a Phoenix app on a RHEL server that I wouldn't be able to directly access for security/compliance reasons. Normally I would use Docker in a situation like this and pass off the credentials and a working Dockerfile, but the ops team on the other end "doesn't do Docker". Remembering that Erlang/OTP releases are a great feature of the ecosystem, I decided it was time to learn how to use [edeliver](https://github.com/boldpoker/edeliver), and [Distillery](https://github.com/bitwalker/distillery).
 
@@ -96,7 +96,7 @@ In you desired directory run:
 git clone your@email.com:YOUR_REPO/YOUR_APP.git
 ```
 
-_If necessary also install Elixir, Erlang, and Phoenix locally following[these instructions.](http://www.phoenixframework.org/docs/installation)_
+If necessary also install Elixir, Erlang, and Phoenix locally following [these instructions.](http://www.phoenixframework.org/docs/installation)
 
 **Get and compile the dependencies**
 ```bash

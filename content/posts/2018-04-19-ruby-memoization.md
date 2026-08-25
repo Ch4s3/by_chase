@@ -8,7 +8,7 @@ draft: false
 
 ## Momoization
 
-If you are unfamiliar with memoization, it is a technique for improving a program's execution time _(at times other purposes)_ by storing the results of expensive function calls and returning the stored value when the function is called with the same inputs. This is a speific form of caching. The technique was first described in 1968 by Donald Michie in the paper [_Memo Functions and Machine Learning_](https://www.cs.utexas.edu/users/hunt/research/hash-cons/hash-cons-papers/michie-memo-nature-1968.pdf). You can learn more from [Wikipedia](https://en.wikipedia.org/wiki/Memoization).
+If you are unfamiliar with memoization, it is a technique for improving a program's execution time _(at times other purposes)_ by storing the results of expensive function calls and returning the stored value when the function is called with the same inputs. This is a speific form of caching. The technique was first described in 1968 by Donald Michie in the paper [Memo Functions and Machine Learning](https://www.cs.utexas.edu/users/hunt/research/hash-cons/hash-cons-papers/michie-memo-nature-1968.pdf). You can learn more from [Wikipedia](https://en.wikipedia.org/wiki/Memoization).
 
 ### Ruby's Conditional Assignment Operator
 
@@ -52,7 +52,7 @@ Further Reading:
 
 Peter Cooper's [_What Ruby’s ||= (Double Pipe / Or Equals) Really Does_](http://www.rubyinside.com/what-rubys-double-pipe-or-equals-really-does-5488.html)
 
-Justin Weiss' [_4 Simple Memoization Patterns in Ruby_](https://www.justinweiss.com/articles/4-simple-memoization-patterns-in-ruby-and-one-gem/)
+Justin Weiss' [4 Simple Memoization Patterns in Ruby](https://www.justinweiss.com/articles/4-simple-memoization-patterns-in-ruby-and-one-gem/)
 
 David Fayram's excellent [* Rubyists Already Use Monadic Patterns *](http://dave.fayr.am/posts/2011-10-4-rubyists-already-use-monadic-patterns.html)
 
