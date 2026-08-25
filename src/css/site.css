@@ -587,20 +587,45 @@ a { color: inherit; }
   border: none;
 }
 
-/* Prism overrides to match design palette */
+/* Prism overrides to match design palette. Covers every class prism.css's
+   stock theme sets, so no token is left in its default (mismatched) color;
+   prism.css itself loads before site.css in <head> (see site_head) so these
+   equal-specificity rules win the cascade. */
 .token.comment,
 .token.prolog,
 .token.doctype,
-.token.cdata   { color: var(--code-cmt); font-style: italic; }
+.token.cdata,
+.token.block-comment { color: var(--code-cmt); font-style: italic; }
 .token.keyword,
+.token.atrule,
+.token.important,
+.token.selector,
+.token.boolean,
 .token.operator { color: var(--code-kw); font-weight: 500; }
 .token.string,
-.token.char    { color: var(--code-str); }
-.token.number  { color: var(--code-num); }
-.token.function { color: var(--code-fn); }
+.token.char,
+.token.regex,
+.token.variable,
+.token.attr-value,
+.token.inserted { color: var(--code-str); }
+.token.number,
+.token.deleted { color: var(--code-num); }
+.token.function,
+.token.function-name { color: var(--code-fn); }
 .token.class-name,
-.token.builtin  { color: var(--code-atom); }
-.token.punctuation { color: var(--muted); }
+.token.builtin,
+.token.constant,
+.token.property,
+.token.symbol,
+.token.attr-name,
+.token.tag,
+.token.namespace { color: var(--code-atom); }
+.token.punctuation,
+.token.entity,
+.token.url { color: var(--muted); }
+.token.bold,
+.token.important { font-weight: 700; }
+.token.italic { font-style: italic; }
 
 /* Post footer tags */
 .post-footer-tags {
