@@ -354,6 +354,12 @@ img, video {
   transition: background 0.15s, border-left-color 0.15s, padding-left 0.15s;
 }
 
+/* The [hidden] attribute is same-specificity as .post-item's own
+   `display: flex`, and .post-item wins by appearing later in the cascade —
+   so search filtering (which toggles [hidden] via JS) silently did nothing
+   visually. Needs an explicit override. */
+.post-item[hidden] { display: none; }
+
 .post-item:last-child { border-bottom: none; }
 
 .post-item:hover {
