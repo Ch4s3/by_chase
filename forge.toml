@@ -8,4 +8,4 @@ license = ""
 
 [deps]
 
-sigil = { path = "/Users/80197052/code/sigil" }
+sigil = { git = "/Users/80197052/code/sigil", branch = "fix/process-run-login-shell" }

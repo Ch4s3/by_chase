@@ -1,12 +1,47 @@
 mod ByChaseTest do
 
-  fn test_placeholder() : Bool do
-    true
+  needs IO.Console
+  needs IO.FileRead
+  needs IO.Process
+
+  describe "ByChase.fmt_date" do
+    test "formats YYYY-MM-DD with a two-digit day" do
+      assert (ByChase.fmt_date("2018-04-19") == "Apr 19")
+    end
+
+    test "strips the leading zero from a single-digit day" do
+      assert (ByChase.fmt_date("2016-11-09") == "Nov 9")
+    end
+
+    test "falls back to the raw string when too short to be a date" do
+      assert (ByChase.fmt_date("2018") == "2018")
+    end
+
+    test "falls back to the raw month code for an unrecognized month" do
+      assert (ByChase.fmt_date("2018-13-01") == "13 1")
+    end
   end
 
-  fn main() do
-    let result = test_placeholder()
-    if result then println("All tests passed.") else println("Tests failed.")
+  describe "ByChase.first_tag" do
+    test "returns the empty string for an empty tag list" do
+      assert (ByChase.first_tag(Nil) == "")
+    end
+
+    test "returns the first tag when present" do
+      assert (ByChase.first_tag(Cons("elixir", Cons("phoenix", Nil))) == "elixir")
+    end
+  end
+
+  describe "ByChase.tag_pill" do
+    test "wraps the tag text in a pill span" do
+      assert (ByChase.tag_pill("ruby") == "<span class=\"tag-pill\">ruby</span>")
+    end
+
+    test "HTML-escapes tag content" do
+      let pill = ByChase.tag_pill("<script>")
+      assert (String.contains(pill, "&lt;script&gt;"))
+      assert (!String.contains(pill, "<script>"))
+    end
   end
 
 end
