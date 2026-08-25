@@ -216,16 +216,20 @@ mod Site do
     ++ "\" style=\"fill:" ++ fill ++ "\" fill-opacity=\"" ++ fmt1(op) ++ "\"/>"
   end
 
+  -- CSS `transform` (not SVG's SMIL <animateTransform>) so the browser can
+  -- composite the rotation on the GPU instead of recomputing it on the main
+  -- thread every frame — animating 13 SMIL transforms at once was the
+  -- source of visible jank. transform-box/transform-origin pin the rotation
+  -- to the orbit's center; the element's own geometry (cx/cy) stays at its
+  -- random starting point on the ring, matching the old SMIL "from 0" pose.
   pfn svg_planet(x : Float, y : Float, px : Float, py : Float, is_latest : Bool, act : Float, dur : Float) : String do
     let r    = if is_latest do 3.5 else 2.0 +. act *. 1.5 end
     let fill = if is_latest do "var(--text)" else "var(--code-cmt)" end
     let op   = if is_latest do 1.0 else 0.5 +. act *. 0.3 end
     "<circle cx=\"" ++ fmt1(px) ++ "\" cy=\"" ++ fmt1(py) ++ "\" r=\"" ++ fmt1(r)
-    ++ "\" style=\"fill:" ++ fill ++ "\" fill-opacity=\"" ++ fmt1(op) ++ "\">"
-    ++ "<animateTransform attributeName=\"transform\" type=\"rotate\""
-    ++ " from=\"0 " ++ fmt1(x) ++ " " ++ fmt1(y) ++ "\""
-    ++ " to=\"360 " ++ fmt1(x) ++ " " ++ fmt1(y) ++ "\""
-    ++ " dur=\"" ++ fmt1(dur) ++ "s\" repeatCount=\"indefinite\"/></circle>"
+    ++ "\" class=\"hero-anim-planet\" style=\"fill:" ++ fill ++ "; fill-opacity:" ++ fmt1(op)
+    ++ "; transform-box:fill-box; transform-origin:" ++ fmt1((x -. px) /. r *. 50.0 +. 50.0) ++ "% "
+    ++ fmt1((y -. py) /. r *. 50.0 +. 50.0) ++ "%; animation-duration:" ++ fmt1(dur) ++ "s\"/>"
   end
 
   pfn orbit_elems(nodes : List((Int, Int)), max_s : Int, latest_w : Int,

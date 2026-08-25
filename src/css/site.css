@@ -194,6 +194,14 @@ a { color: inherit; }
 
 .hero-anim svg { display: block; }
 
+@keyframes hero-anim-spin { to { transform: rotate(360deg); } }
+
+.hero-anim-planet {
+  animation-name: hero-anim-spin;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
 .hero-inner {
   max-width: var(--max-w);
   margin: 0 auto;
