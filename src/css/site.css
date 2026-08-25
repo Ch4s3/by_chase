@@ -200,6 +200,7 @@ a { color: inherit; }
   animation-name: hero-anim-spin;
   animation-timing-function: linear;
   animation-iteration-count: infinite;
+  will-change: transform;
 }
 
 .hero-inner {

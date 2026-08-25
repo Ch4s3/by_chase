@@ -249,7 +249,7 @@ mod Site do
         let angle     = rand_seed(int_to_float(ni) *. 53.0) *. (2.0 *. Math.pi())
         let px        = x +. Math.cos(angle) *. r
         let py        = y +. Math.sin(angle) *. r
-        let rot_dur   = 22.0 +. rand_seed(int_to_float(ni) *. 7.0) *. 8.8
+        let rot_dur   = 9.0 +. rand_seed(int_to_float(ni) *. 7.0) *. 3.6
         let line_html = if has_prev do svg_line(prev_x, prev_y, x, y) else "" end
         line_html
         ++ svg_ring(x, y, r, is_latest, dotted, act)
