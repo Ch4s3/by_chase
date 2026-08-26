@@ -53,7 +53,7 @@ mod ByChase do
     IOList.from_string(
       "<footer class=\"site-footer\">"
       ++ "<span class=\"footer-brand\">by-cha.se</span>"
-      ++ "<span class=\"footer-copy\">\xc2\xa9 2025</span>"
+      ++ "<span class=\"footer-copy\">\xc2\xa9 2026</span>"
       ++ "</footer>"
       ++ "<script src=\"/js/site.mjs\" type=\"module\"></script>"
     )
