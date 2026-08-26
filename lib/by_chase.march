@@ -233,18 +233,19 @@ mod ByChase do
     let updated = field_or(meta, "updated", "")
     let url     = field_or(meta, "repo_url", "")
     let license_prefix = if String.is_empty(license) do "" else Html.escape(license) ++ " \xc2\xb7 " end
+    let url_esc = Html.escape(url)
     IOList.from_string(
-      "<div class=\"proj-card\">"
+      "<a class=\"proj-card\" href=\"" ++ url_esc ++ "\" target=\"_blank\" rel=\"noopener noreferrer\">"
       ++ "<div class=\"proj-card-top\">"
       ++ "<h2 class=\"proj-name\">" ++ Html.escape(name) ++ "</h2>"
       ++ "<span class=\"proj-lang\">" ++ Html.escape(lang) ++ "</span>"
-      ++ "<a href=\"" ++ Html.escape(url) ++ "\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"proj-gh\">github \xe2\x86\x92</a>"
+      ++ "<span class=\"proj-gh\">github \xe2\x86\x92</span>"
       ++ "</div>"
       ++ "<div class=\"proj-divider\"></div>"
       ++ "<p class=\"proj-desc\">" ++ Html.escape(desc) ++ "</p>"
       ++ "<div class=\"proj-card-footer\">"
       ++ "<span class=\"proj-meta\">" ++ license_prefix ++ Html.escape(updated) ++ "</span>"
-      ++ "</div></div>"
+      ++ "</div></a>"
     )
   end
 
@@ -322,14 +323,15 @@ mod ByChase do
   pfn mini_card(meta : Page.Meta, desc : String) : IOList do
     let name = Page.meta_title(meta)
     let lang = field_or(meta, "language", "")
+    let url  = field_or(meta, "repo_url", "")
     IOList.from_string(
-      "<div class=\"proj-mini-card\">"
+      "<a class=\"proj-mini-card\" href=\"" ++ Html.escape(url) ++ "\" target=\"_blank\" rel=\"noopener noreferrer\">"
       ++ "<div class=\"proj-mini-top\">"
       ++ "<span class=\"proj-mini-name\">" ++ Html.escape(name) ++ "</span>"
       ++ "<span class=\"proj-lang\">" ++ Html.escape(lang) ++ "</span>"
       ++ "</div>"
       ++ "<p class=\"proj-mini-desc\">" ++ Html.escape(desc) ++ "</p>"
-      ++ "</div>"
+      ++ "</a>"
     )
   end
 
