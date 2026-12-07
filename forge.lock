@@ -13,5 +13,5 @@ version = "v0.8.0"
 [[package]]
 name   = "sigil"
 source = "git:/Users/80197052/code/sigil"
-commit = "b7bf2b515a854b0993e98f2e25980eda1d966c52"
-hash   = "sha256:a5faa8d40a1246fd148c89b1681847c6af26da77613e47c98268107371f084b8"
+commit = "20f1016bd7e05001405f3da0ec51a3fa1fdecd95"
+hash   = "sha256:90a17ab76c1684b1250a440090a662e520127135ed1447f72704706f891b8683"
