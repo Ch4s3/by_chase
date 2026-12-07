@@ -201,7 +201,7 @@ mod ByChase do
 
   pfn load_project(slug : String) : Option((Page.Meta, String)) do
     let path = "content/projects/" ++ slug ++ ".md"
-    match File.read(path) do
+    match Authority.must(File.read(path)) do
     Err(_) -> None
     Ok(content) ->
       match FrontMatter.split(content) do
@@ -373,7 +373,7 @@ mod ByChase do
 
   pfn serve(port : Int) : Unit do
     match load_cfg() do
-    Err(msg) -> println("error loading config: " ++ msg)
+    Err(msg) -> Authority.ignore(println("error loading config: " ++ msg))
     Ok(cfg)  -> do
       let sel = selector()
       let idx = homepage_index_fn()
@@ -384,17 +384,17 @@ mod ByChase do
 
   pfn do_build() : Unit do
     match load_cfg() do
-    Err(msg) -> println("error loading config: " ++ msg)
+    Err(msg) -> Authority.ignore(println("error loading config: " ++ msg))
     Ok(cfg)  ->
       match Build.run_with_selector_and_index(cfg, selector(), homepage_index_fn()) do
-      Err(msg) -> println("error: " ++ msg)
-      Ok(_)    -> println("done.")
+      Err(msg) -> Authority.ignore(println("error: " ++ msg))
+      Ok(_)    -> Authority.ignore(println("done."))
       end
     end
   end
 
-  fn main(_cap_console : Cap(IO.Console), _cap_fileread : Cap(IO.FileRead), _cap_filewrite : Cap(IO.FileWrite), _cap_netlisten : Cap(IO.NetListen), _cap_process : Cap(IO.Process), _cap_spawn : Cap(IO.Spawn), _cap_websocket : Cap(IO.WebSocket)) do
-    let args = List.drop(System.argv(), 1)
+  fn main() do
+    let args = List.drop(Authority.must(System.argv()), 1)
     match args do
     Cons("serve", Cons("--port", Cons(p, _))) -> do
       let port = match string_to_int(p) do Some(n) -> n | None -> 4000 end
