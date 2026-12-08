@@ -5,13 +5,13 @@
 version = 2
 
 [manifest_hash]
-value = "sha256:6fe2237975bf55c2de88ac57b34e61f5b2a62d16097a3900993647fa937ea7c5"
+value = "sha256:a44953990e470484d83e960f3c9bf355772c5dcb65acf16a9c30a36ffe46b28c"
 
 [toolchain]
 version = "v0.8.0"
 
 [[package]]
 name   = "sigil"
-source = "git:/Users/80197052/code/sigil"
-commit = "b7bf2b515a854b0993e98f2e25980eda1d966c52"
-hash   = "sha256:a5faa8d40a1246fd148c89b1681847c6af26da77613e47c98268107371f084b8"
+source = "git:https://github.com/march-language/sigil.git"
+commit = "52657029c13efdb226deda5ea59c6903bebe5130"
+hash   = "sha256:90a17ab76c1684b1250a440090a662e520127135ed1447f72704706f891b8683"
